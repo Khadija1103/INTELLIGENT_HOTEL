@@ -1,47 +1,83 @@
+﻿{% extends "tareas/base.html" %}
 
-{% extends "tareas/base.html" %}
-
-{% block title %}Listado de tareas | TaskFlow Secure{% endblock %}
+{% block title %}Mis tareas | TaskFlow Secure{% endblock %}
 
 {% block content %}
-<h2>Listado de tareas</h2>
 
-<p class="muted">
-    Consulta las tareas registradas en la base de datos SQLite.
-</p>
+<div style="display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:28px;">
+    <div>
+        <p style="color:#6c8fe0; font-size:12px; font-weight:700; letter-spacing:1.5px; margin:0 0 8px;">PANEL DE CONTROL</p>
+        <h2 style="margin:0 0 7px;">Gestión de tareas</h2>
+        <p class="muted" style="margin:0;">Administra y consulta tus actividades desde un solo lugar.</p>
+    </div>
 
-{% if user.is_authenticated %}
-    <a class="btn" href="{% url 'crear' %}">Crear nueva tarea</a>
-{% else %}
-    <p class="muted">
-        Para registrar nuevas tareas debes iniciar sesion.
-        <a href="{% url 'login' %}">Iniciar sesion</a>
-    </p>
-{% endif %}
+    {% if user.is_authenticated %}
+        <a class="btn" href="{% url 'crear' %}">+ Nueva tarea</a>
+    {% endif %}
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; margin-bottom:28px;">
+    <div style="background:#f3f6fc; border:1px solid #e5ebf6; padding:20px; border-radius:12px;">
+        <p class="muted" style="margin:0 0 8px; font-size:13px;">Total de tareas</p>
+        <div style="font-size:30px; font-weight:700; color:#253b67;">{{ tareas|length }}</div>
+    </div>
+
+    <div style="background:#f0f8f5; border:1px solid #dcefe6; padding:20px; border-radius:12px;">
+        <p style="color:#54836d; margin:0 0 8px; font-size:13px;">Estado del sistema</p>
+        <div style="font-size:19px; font-weight:700; color:#16865a;">Activo</div>
+    </div>
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <h3 style="margin:0;">Listado de actividades</h3>
+    <span class="muted" style="font-size:13px;">Registro de tareas</span>
+</div>
 
 {% if tareas %}
-<table>
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Descripcion</th>
-            <th>Estado</th>
-            <th>Fecha de creacion</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for tarea in tareas %}
-        <tr>
-            <td>{{ tarea.id }}</td>
-            <td>{{ tarea.descripcion }}</td>
-            <td class="estado">{{ tarea.get_estado_display }}</td>
-            <td>{{ tarea.fecha_creacion|date:"d/m/Y H:i" }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div style="overflow-x:auto;">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Descripción</th>
+                <th>Estado</th>
+                <th>Fecha de creación</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tarea in tareas %}
+            <tr>
+                <td style="color:#78849a; font-weight:600;">#{{ tarea.id }}</td>
+                <td style="font-weight:600; color:#253047;">{{ tarea.descripcion }}</td>
+                <td>
+                    <span style="display:inline-block; background:#edf3ff; color:#3159a5; padding:5px 11px; border-radius:20px; font-size:12px; font-weight:700;">
+                        {{ tarea.get_estado_display }}
+                    </span>
+                </td>
+                <td style="color:#78849a;">{{ tarea.fecha_creacion|date:"d/m/Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% else %}
-    <p class="muted">Todavia no hay tareas registradas.</p>
+<div style="text-align:center; padding:45px 20px; background:#f8faff; border:1px dashed #cbd6e8; border-radius:12px; margin-top:20px;">
+    <div style="font-size:35px; margin-bottom:12px;">📋</div>
+    <h3 style="margin:0 0 8px;">Todavía no hay tareas</h3>
+    <p class="muted">Cuando registres una actividad, aparecerá aquí.</p>
+    {% if user.is_authenticated %}
+        <a class="btn" href="{% url 'crear' %}">Crear primera tarea</a>
+    {% else %}
+        <a class="btn" href="{% url 'login' %}">Iniciar sesión</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if not user.is_authenticated %}
+    <p class="muted" style="margin-top:24px; font-size:13px;">
+        Para registrar nuevas tareas debes iniciar sesión.
+        <a href="{% url 'login' %}" style="color:#3159a5; font-weight:600;">Acceder a mi cuenta</a>
+    </p>
 {% endif %}
 
 {% endblock %}

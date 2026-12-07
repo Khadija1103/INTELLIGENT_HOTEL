@@ -1,35 +1,35 @@
+﻿{% extends "tareas/base.html" %}
 
-{% extends "tareas/base.html" %}
-
-{% block title %}Crear tarea | TaskFlow Secure{% endblock %}
+{% block title %}Nueva tarea | TaskFlow Secure{% endblock %}
 
 {% block content %}
-<h2>Crear nueva tarea</h2>
+<div style="max-width:720px; margin:auto;">
+    <p style="color:#6c8fe0; font-size:12px; font-weight:700; letter-spacing:1.5px;">GESTIÓN DE ACTIVIDADES</p>
+    <h2 style="margin-bottom:8px;">Crear nueva tarea</h2>
+    <p class="muted" style="margin-bottom:28px;">Completa la información para registrar una actividad en TaskFlow.</p>
 
-<p class="muted">
-    Registra una nueva tarea en el sistema.
-</p>
+    <div style="background:#f7f9fd; border:1px solid #e6eaf2; border-radius:14px; padding:28px;">
+        <form method="post">
+            {% csrf_token %}
 
-<form method="post">
-    {% csrf_token %}
+            <label for="descripcion">Descripción de la tarea</label>
+            <input
+                id="descripcion"
+                name="descripcion"
+                type="text"
+                maxlength="255"
+                value="{{ descripcion|default:'' }}"
+                placeholder="Ej. Elaborar informe de actividades"
+                required
+                autofocus
+            >
+            <p class="muted" style="font-size:12px; margin-top:-5px;">Máximo 255 caracteres.</p>
 
-    <label for="descripcion">Descripcion de la tarea</label>
-
-    <input
-        id="descripcion"
-        name="descripcion"
-        type="text"
-        maxlength="255"
-        value="{{ descripcion|default:'' }}"
-        placeholder="Escribe la tarea que deseas registrar"
-        required
-    >
-
-    <button class="btn" type="submit">Guardar tarea</button>
-
-    <a href="{% url 'listar' %}" style="margin-left:12px;color:#3159a5">
-        Cancelar
-    </a>
-</form>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:24px;">
+                <button class="btn" type="submit">Guardar tarea</button>
+                <a href="{% url 'listar' %}" style="display:inline-flex; align-items:center; padding:11px 18px; border:1px solid #d8dfeb; border-radius:9px; color:#596780; text-decoration:none; font-size:14px; font-weight:600;">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
-
