@@ -207,3 +207,38 @@ class TareaAPITests(APITestCase):
         self.assertFalse(
             Tarea.objects.filter(id=tarea.id).exists()
         )
+    def test_api_rechaza_descripcion_vacia_o_con_espacios(self):
+        self.client.force_authenticate(user=self.usuario)
+
+        response = self.client.post(
+            "/api/tareas/",
+            {"descripcion": "   ", "estado": "pendiente"},
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Tarea.objects.exists())
+
+    def test_api_rechaza_descripcion_mayor_a_255_caracteres(self):
+        self.client.force_authenticate(user=self.usuario)
+
+        response = self.client.post(
+            "/api/tareas/",
+            {"descripcion": "A" * 256, "estado": "pendiente"},
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(Tarea.objects.exists())
+
+    def test_api_elimina_espacios_exteriores_de_descripcion(self):
+        self.client.force_authenticate(user=self.usuario)
+
+        response = self.client.post(
+            "/api/tareas/",
+            {"descripcion": "  Preparar informe  ", "estado": "pendiente"},
+            format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["descripcion"], "Preparar informe")
