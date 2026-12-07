@@ -1,24 +1,47 @@
+
 {% extends "tareas/base.html" %}
-{% block title %}Listado de tareas | TaskFlow Data{% endblock %}
+
+{% block title %}Listado de tareas | TaskFlow Secure{% endblock %}
+
 {% block content %}
 <h2>Listado de tareas</h2>
-<p class="muted">Las tareas se consultan directamente desde la base de datos SQLite.</p>
-<a class="btn" href="{% url 'crear' %}">Crear nueva tarea</a>
+
+<p class="muted">
+    Consulta las tareas registradas en la base de datos SQLite.
+</p>
+
+{% if user.is_authenticated %}
+    <a class="btn" href="{% url 'crear' %}">Crear nueva tarea</a>
+{% else %}
+    <p class="muted">
+        Para registrar nuevas tareas debes iniciar sesion.
+        <a href="{% url 'login' %}">Iniciar sesion</a>
+    </p>
+{% endif %}
+
 {% if tareas %}
 <table>
-    <thead><tr><th>ID</th><th>Descripción</th><th>Estado</th><th>Fecha de creación</th></tr></thead>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Descripcion</th>
+            <th>Estado</th>
+            <th>Fecha de creacion</th>
+        </tr>
+    </thead>
     <tbody>
-    {% for tarea in tareas %}
+        {% for tarea in tareas %}
         <tr>
             <td>{{ tarea.id }}</td>
             <td>{{ tarea.descripcion }}</td>
             <td class="estado">{{ tarea.get_estado_display }}</td>
             <td>{{ tarea.fecha_creacion|date:"d/m/Y H:i" }}</td>
         </tr>
-    {% endfor %}
+        {% endfor %}
     </tbody>
 </table>
 {% else %}
-<p class="muted">Todavía no hay tareas registradas. Crea la primera para comenzar.</p>
+    <p class="muted">Todavia no hay tareas registradas.</p>
 {% endif %}
+
 {% endblock %}

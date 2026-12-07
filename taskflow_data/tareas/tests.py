@@ -1,53 +1,209 @@
+
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
-from rest_framework.test import APITestCase
+
 from rest_framework import status
+from rest_framework.test import APITestCase
+
 from .models import Tarea
 
+
 class TareaWebTests(TestCase):
-    def test_listado_carga(self):
+
+    def setUp(self):
+        self.usuario = User.objects.create_user(
+            username="usuario_prueba",
+            password="ClaveSegura123!"
+        )
+
+    def test_listado_publico_carga(self):
         response = self.client.get(reverse("listar"))
+
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "tareas/listar.html")
 
-    def test_crear_tarea_persiste_en_bd(self):
-        response = self.client.post(reverse("crear"), {"descripcion": "Preparar informe"})
+    def test_usuario_sin_sesion_no_puede_crear(self):
+        response = self.client.post(
+            reverse("crear"),
+            {"descripcion": "Preparar informe"}
+        )
+
+        self.assertRedirects(
+            response,
+            f"{reverse('login')}?next={reverse('crear')}"
+        )
+        self.assertFalse(Tarea.objects.exists())
+
+    def test_usuario_autenticado_puede_crear(self):
+        self.client.login(
+            username="usuario_prueba",
+            password="ClaveSegura123!"
+        )
+
+        response = self.client.post(
+            reverse("crear"),
+            {"descripcion": "Preparar informe"}
+        )
+
         self.assertRedirects(response, reverse("listar"))
-        self.assertTrue(Tarea.objects.filter(descripcion="Preparar informe").exists())
+        self.assertTrue(
+            Tarea.objects.filter(
+                descripcion="Preparar informe"
+            ).exists()
+        )
 
     def test_no_permite_descripcion_vacia(self):
-        response = self.client.post(reverse("crear"), {"descripcion": "   "})
+        self.client.login(
+            username="usuario_prueba",
+            password="ClaveSegura123!"
+        )
+
+        response = self.client.post(
+            reverse("crear"),
+            {"descripcion": "   "}
+        )
+
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Tarea.objects.exists())
 
+    def test_no_permite_descripcion_mayor_a_255_caracteres(self):
+        self.client.login(
+            username="usuario_prueba",
+            password="ClaveSegura123!"
+        )
+
+        response = self.client.post(
+            reverse("crear"),
+            {"descripcion": "A" * 256}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Tarea.objects.exists())
+
+
 class TareaAPITests(APITestCase):
-    def test_listar_tareas(self):
+
+    def setUp(self):
+        self.usuario = User.objects.create_user(
+            username="api_prueba",
+            password="ClaveSegura123!"
+        )
+
+    def test_listar_tareas_publicamente(self):
         Tarea.objects.create(descripcion="Tarea API")
+
         response = self.client.get("/api/tareas/")
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
         self.assertEqual(len(response.data), 1)
 
-    def test_crear_tarea(self):
+    def test_consultar_tarea_publicamente(self):
+        tarea = Tarea.objects.create(
+            descripcion="Consultar tarea"
+        )
+
+        response = self.client.get(
+            f"/api/tareas/{tarea.id}/"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+    def test_usuario_sin_autenticar_no_puede_crear(self):
         response = self.client.post(
             "/api/tareas/",
-            {"descripcion": "Crear desde API", "estado": "pendiente"},
-            format="json",
+            {
+                "descripcion": "Crear desde API",
+                "estado": "pendiente"
+            },
+            format="json"
         )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(Tarea.objects.filter(descripcion="Crear desde API").exists())
 
-    def test_consultar_actualizar_y_eliminar(self):
-        tarea = Tarea.objects.create(descripcion="Tarea para CRUD")
-        detalle = f"/api/tareas/{tarea.id}/"
+        self.assertIn(response.status_code, [401, 403])
+        self.assertFalse(
+            Tarea.objects.filter(
+                descripcion="Crear desde API"
+            ).exists()
+        )
 
-        consulta = self.client.get(detalle)
-        self.assertEqual(consulta.status_code, status.HTTP_200_OK)
+    def test_usuario_autenticado_puede_crear(self):
+        self.client.force_authenticate(user=self.usuario)
 
-        actualizacion = self.client.patch(detalle, {"estado": "completada"}, format="json")
-        self.assertEqual(actualizacion.status_code, status.HTTP_200_OK)
+        response = self.client.post(
+            "/api/tareas/",
+            {
+                "descripcion": "Crear desde API",
+                "estado": "pendiente"
+            },
+            format="json"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_201_CREATED
+        )
+        self.assertTrue(
+            Tarea.objects.filter(
+                descripcion="Crear desde API"
+            ).exists()
+        )
+
+    def test_usuario_autenticado_puede_actualizar(self):
+        tarea = Tarea.objects.create(
+            descripcion="Tarea para actualizar"
+        )
+
+        self.client.force_authenticate(user=self.usuario)
+
+        response = self.client.patch(
+            f"/api/tareas/{tarea.id}/",
+            {"estado": "completada"},
+            format="json"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
         tarea.refresh_from_db()
         self.assertEqual(tarea.estado, "completada")
 
-        eliminacion = self.client.delete(detalle)
-        self.assertEqual(eliminacion.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertFalse(Tarea.objects.filter(id=tarea.id).exists())
+    def test_usuario_sin_autenticar_no_puede_eliminar(self):
+        tarea = Tarea.objects.create(
+            descripcion="Tarea protegida"
+        )
+
+        response = self.client.delete(
+            f"/api/tareas/{tarea.id}/"
+        )
+
+        self.assertIn(response.status_code, [401, 403])
+        self.assertTrue(
+            Tarea.objects.filter(id=tarea.id).exists()
+        )
+
+    def test_usuario_autenticado_puede_eliminar(self):
+        tarea = Tarea.objects.create(
+            descripcion="Tarea para eliminar"
+        )
+
+        self.client.force_authenticate(user=self.usuario)
+
+        response = self.client.delete(
+            f"/api/tareas/{tarea.id}/"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_204_NO_CONTENT
+        )
+        self.assertFalse(
+            Tarea.objects.filter(id=tarea.id).exists()
+        )

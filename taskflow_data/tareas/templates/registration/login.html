@@ -1,0 +1,42 @@
+
+{% extends "tareas/base.html" %}
+
+{% block title %}Iniciar sesion | TaskFlow Secure{% endblock %}
+
+{% block content %}
+<h2>Iniciar sesion</h2>
+<p class="muted">Ingresa tus credenciales para acceder a las operaciones de TaskFlow.</p>
+
+<form method="post">
+    {% csrf_token %}
+
+    {% if form.errors %}
+        <div class="mensaje error">
+            El usuario o la contrasena no son correctos.
+        </div>
+    {% endif %}
+
+    <label for="id_username">Usuario</label>
+    <input
+        type="text"
+        name="username"
+        id="id_username"
+        autocomplete="username"
+        required
+        autofocus
+    >
+
+    <label for="id_password">Contrasena</label>
+    <input
+        type="password"
+        name="password"
+        id="id_password"
+        autocomplete="current-password"
+        required
+    >
+
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <button class="btn" type="submit">Ingresar</button>
+</form>
+{% endblock %}

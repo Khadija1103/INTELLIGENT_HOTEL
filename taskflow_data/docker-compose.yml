@@ -1,0 +1,16 @@
+﻿services:
+  web:
+    build: .
+    container_name: taskflow_secure
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DJANGO_DB_PATH: /data/db.sqlite3
+    volumes:
+      - taskflow_data:/data
+    restart: unless-stopped
+
+volumes:
+  taskflow_data:
