@@ -177,3 +177,9 @@ Se utilizaron documentación técnica oficial, librerías de código abierto y h
 
 Django, Django REST Framework y las demás dependencias conservan sus respectivas licencias de distribución.
 
+
+## Cierre y evidencias del Módulo 5
+
+- [Documento de cierre](docs/CIERRE_MODULO_5.md)
+- [Carpeta de evidencias](evidencias/README.md)
+
